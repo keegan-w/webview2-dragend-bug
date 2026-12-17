@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Native dragend test</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; }
+    .zones { display: flex; gap: 24px; }
+    .zone { border: 2px solid #555; padding: 20px; width: 240px; height: 140px; }
+    #source { background: #dcecff; }
+    #target { background: #ffe2e2; }
+    #item { background: white; border: 1px solid #555; padding: 16px; cursor: grab; }
+    #log { border: 1px solid #aaa; padding: 12px; height: 240px; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Native dragend test</h1>
+  <p>Drag the item onto the target. The target sets <code>dropEffect = 'none'</code>, so a drop is not accepted. A <code>dragend</code> event should still be logged.</p>
+  <div class="zones">
+    <div id="source" class="zone">
+      <strong>Source</strong>
+      <div id="item" draggable="true">Drag me</div>
+    </div>
+    <div id="target" class="zone"><strong>Target (dropEffect: none)</strong></div>
+  </div>
+  <p><button id="clear" type="button">Clear log</button></p>
+  <pre id="log" aria-live="polite"></pre>
+  <script>
+    const item = document.getElementById('item');
+    const target = document.getElementById('target');
+    const logElement = document.getElementById('log');
+    let loggedDragOver = false;
+
+    function log(message) {
+      const line = `${new Date().toLocaleTimeString()} ${message}`;
+      logElement.textContent += `${line}\n`;
+      logElement.scrollTop = logElement.scrollHeight;
+      console.log(line);
+    }
+
+    item.addEventListener('dragstart', (event) => {
+      event.dataTransfer.effectAllowed = 'all';
+      event.dataTransfer.setData('text/plain', 'drag test');
+      log('dragstart');
+    });
+
+    target.addEventListener('dragenter', () => {
+      loggedDragOver = false;
+      log('target dragenter');
+    });
+    target.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'none';
+      if (!loggedDragOver) {
+        log(`target dragover: dropEffect=${event.dataTransfer.dropEffect}`);
+        loggedDragOver = true;
+      }
+    });
+    target.addEventListener('dragleave', () => log('target dragleave'));
+    target.addEventListener('drop', (event) => {
+      event.preventDefault();
+      log(`target drop: dropEffect=${event.dataTransfer.dropEffect}`);
+    });
+    window.addEventListener('dragend', (event) => {
+      log(`window dragend: dropEffect=${event.dataTransfer.dropEffect}, sourceConnected=${item.isConnected}`);
+    }, true);
+    item.addEventListener('dragend', (event) => log(`source dragend: dropEffect=${event.dataTransfer.dropEffect}`));
+    document.getElementById('clear').addEventListener('click', () => { logElement.textContent = ''; });
+  </script>
+</body>
+</html>
